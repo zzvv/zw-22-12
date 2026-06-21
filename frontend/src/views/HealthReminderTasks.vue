@@ -25,7 +25,6 @@
           <el-option label="体检" value="checkup" />
         </el-select>
         <el-checkbox v-model="overdueOnly" style="margin-left: 12px;">仅看过期</el-checkbox>
-        <el-checkbox v-model="includeFuture" style="margin-left: 12px;">包含未来</el-checkbox>
       </div>
     </div>
 
@@ -65,7 +64,6 @@
           <span :style="isOverdue(row) ? 'color: #f56c6c; font-weight: bold;' : ''">{{ fmtDate(row.reminder_date) }}</span>
           <el-tag v-if="isOverdue(row) && row.status !== 'handled'" type="danger" size="small" style="margin-left: 4px;">过期</el-tag>
           <el-tag v-else-if="isToday(row.reminder_date) && row.status !== 'handled'" type="warning" size="small" style="margin-left: 4px;">今日</el-tag>
-          <el-tag v-else-if="isFuture(row.reminder_date)" type="info" size="small" style="margin-left: 4px;">未来</el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="status" label="状态" width="100">
@@ -117,7 +115,6 @@ const stats = ref({ pending: 0, contacted: 0, handled: 0, overdue: 0, today: 0, 
 const filterStatus = ref('')
 const filterType = ref('')
 const overdueOnly = ref(false)
-const includeFuture = ref(false)
 const selected = ref([])
 const noteDialogVisible = ref(false)
 const noteForm = ref({ id: null, note: '', markStatus: '' })
@@ -129,12 +126,9 @@ onMounted(() => {
   if (route.query.status) {
     filterStatus.value = route.query.status
   }
-  if (route.query.include_future === '1') {
-    includeFuture.value = true
-  }
 })
 
-watch([includeFuture, filterStatus, filterType, overdueOnly], () => {
+watch([filterStatus, filterType, overdueOnly], () => {
   load()
 }, { deep: true })
 
@@ -189,21 +183,14 @@ function isToday(d) {
   return fmtDate(d) === fmtDate(new Date().toISOString())
 }
 
-function isFuture(d) {
-  if (!d) return false
-  return new Date(d) > new Date().setHours(0, 0, 0, 0)
-}
-
 function isOverdue(row) {
   if (!row.reminder_date) return false
   return new Date(row.reminder_date) < new Date().setHours(0, 0, 0, 0)
 }
 
 async function load() {
-  const params = {}
-  if (includeFuture.value) params.include_future = true
   const [tasks, taskStats] = await Promise.all([
-    listReminderTasks(params),
+    listReminderTasks(),
     getTaskStats()
   ])
   list.value = tasks
