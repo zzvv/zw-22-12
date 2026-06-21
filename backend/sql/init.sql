@@ -46,8 +46,29 @@ CREATE TABLE IF NOT EXISTS health_records (
   record_date DATE NOT NULL,
   next_date DATE,
   description TEXT,
+  reminder_status VARCHAR(20) DEFAULT 'pending',
+  contact_note TEXT,
+  handled_at DATETIME,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (pet_id) REFERENCES pets(id)
+);
+
+CREATE TABLE IF NOT EXISTS health_reminder_tasks (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  health_record_id INT,
+  pet_id INT,
+  customer_id INT,
+  reminder_date DATE NOT NULL,
+  record_type VARCHAR(20) NOT NULL,
+  status VARCHAR(20) DEFAULT 'pending',
+  contact_note TEXT,
+  contacted_at DATETIME,
+  handled_by INT,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (health_record_id) REFERENCES health_records(id),
+  FOREIGN KEY (pet_id) REFERENCES pets(id),
+  FOREIGN KEY (customer_id) REFERENCES customers(id),
+  FOREIGN KEY (handled_by) REFERENCES users(id)
 );
 
 CREATE TABLE IF NOT EXISTS kennels (

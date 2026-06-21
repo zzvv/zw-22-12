@@ -81,6 +81,9 @@ class HealthRecordOut(BaseModel):
     record_date: date
     next_date: Optional[date] = None
     description: Optional[str] = None
+    reminder_status: str = 'pending'
+    contact_note: Optional[str] = None
+    handled_at: Optional[datetime] = None
     created_at: datetime
     pet: Optional[PetOut] = None
     class Config:
@@ -92,6 +95,34 @@ class HealthRecordCreate(BaseModel):
     record_date: date
     next_date: Optional[date] = None
     description: Optional[str] = None
+
+class HealthRecordUpdateStatus(BaseModel):
+    reminder_status: str
+    contact_note: Optional[str] = None
+
+class HealthReminderTaskOut(BaseModel):
+    id: int
+    health_record_id: int
+    pet_id: int
+    customer_id: int
+    reminder_date: date
+    record_type: str
+    status: str
+    contact_note: Optional[str] = None
+    contacted_at: Optional[datetime] = None
+    handled_by: Optional[int] = None
+    created_at: datetime
+    health_record: Optional[HealthRecordOut] = None
+    pet: Optional[PetOut] = None
+    customer: Optional[CustomerOut] = None
+    handler: Optional[UserOut] = None
+    class Config:
+        from_attributes = True
+
+class HealthReminderTaskBatchUpdate(BaseModel):
+    task_ids: List[int]
+    status: str
+    contact_note: Optional[str] = None
 
 class KennelOut(BaseModel):
     id: int
@@ -298,6 +329,8 @@ class DashboardStats(BaseModel):
     boarding_today: int
     active_trainings: int
     pending_reminders: int
+    overdue_reminders: int
+    contacted_today: int
     today_revenue: Decimal
 
 class RecentBoarding(BaseModel):

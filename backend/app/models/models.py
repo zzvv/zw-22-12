@@ -53,8 +53,30 @@ class HealthRecord(Base):
     record_date = Column(Date, nullable=False)
     next_date = Column(Date)
     description = Column(Text)
+    reminder_status = Column(String(20), default='pending')
+    contact_note = Column(Text)
+    handled_at = Column(DateTime)
     created_at = Column(DateTime, default=datetime.now)
     pet = relationship('Pet', back_populates='records')
+    reminder_tasks = relationship('HealthReminderTask', back_populates='health_record', cascade='all, delete-orphan')
+
+class HealthReminderTask(Base):
+    __tablename__ = 'health_reminder_tasks'
+    id = Column(Integer, primary_key=True, index=True)
+    health_record_id = Column(Integer, ForeignKey('health_records.id'))
+    pet_id = Column(Integer, ForeignKey('pets.id'))
+    customer_id = Column(Integer, ForeignKey('customers.id'))
+    reminder_date = Column(Date, nullable=False)
+    record_type = Column(String(20), nullable=False)
+    status = Column(String(20), default='pending')
+    contact_note = Column(Text)
+    contacted_at = Column(DateTime)
+    handled_by = Column(Integer, ForeignKey('users.id'))
+    created_at = Column(DateTime, default=datetime.now)
+    health_record = relationship('HealthRecord', back_populates='reminder_tasks')
+    pet = relationship('Pet')
+    customer = relationship('Customer')
+    handler = relationship('User')
 
 class Kennel(Base):
     __tablename__ = 'kennels'

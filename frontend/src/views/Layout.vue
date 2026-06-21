@@ -11,7 +11,8 @@
           <template #title><el-icon><User /></el-icon><span>客户与宠物</span></template>
           <el-menu-item index="/customers">客户管理</el-menu-item>
           <el-menu-item index="/pets">宠物档案</el-menu-item>
-          <el-menu-item index="/health-records">健康提醒</el-menu-item>
+          <el-menu-item index="/health-records">健康记录</el-menu-item>
+          <el-menu-item index="/health-reminder-tasks">提醒任务</el-menu-item>
         </el-sub-menu>
         <el-sub-menu index="2">
           <template #title><el-icon><House /></el-icon><span>寄养服务</span></template>
@@ -61,7 +62,8 @@ const pageTitle = computed(() => {
     '/dashboard': '数据看板',
     '/customers': '客户管理',
     '/pets': '宠物档案',
-    '/health-records': '健康提醒',
+    '/health-records': '健康记录',
+    '/health-reminder-tasks': '提醒任务',
     '/kennels': '笼位管理',
     '/boardings': '寄养记录',
     '/daily-cares': '每日护理',

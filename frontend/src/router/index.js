@@ -12,6 +12,7 @@ const routes = [
       { path: 'customers', component: () => import('../views/Customers.vue') },
       { path: 'pets', component: () => import('../views/Pets.vue') },
       { path: 'health-records', component: () => import('../views/HealthRecords.vue') },
+      { path: 'health-reminder-tasks', component: () => import('../views/HealthReminderTasks.vue') },
       { path: 'kennels', component: () => import('../views/Kennels.vue') },
       { path: 'boardings', component: () => import('../views/Boardings.vue') },
       { path: 'daily-cares', component: () => import('../views/DailyCares.vue') },
