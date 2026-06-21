@@ -6,10 +6,10 @@
           过期未处理：{{ stats.overdue }}
         </el-tag>
         <el-tag v-if="stats.today" type="warning" style="margin-right: 8px;">
-          今日提醒：{{ stats.today }}
+          今日到期：{{ stats.today }}
         </el-tag>
-        <el-tag type="info" style="margin-right: 8px;">待处理：{{ stats.pending }}</el-tag>
-        <el-tag type="primary" style="margin-right: 8px;">已联系：{{ stats.contacted }}</el-tag>
+        <el-tag type="info" style="margin-right: 8px;">到期待处理：{{ stats.due_pending || 0 }}</el-tag>
+        <el-tag type="primary" style="margin-right: 8px;">到期已联系：{{ stats.due_contacted || 0 }}</el-tag>
         <el-tag type="success">已完成：{{ stats.handled }}</el-tag>
       </div>
       <div class="toolbar-right">
@@ -25,6 +25,7 @@
           <el-option label="体检" value="checkup" />
         </el-select>
         <el-checkbox v-model="overdueOnly" style="margin-left: 12px;">仅看过期</el-checkbox>
+        <el-checkbox v-model="includeFuture" style="margin-left: 12px;">包含未来</el-checkbox>
       </div>
     </div>
 
@@ -64,6 +65,7 @@
           <span :style="isOverdue(row) ? 'color: #f56c6c; font-weight: bold;' : ''">{{ fmtDate(row.reminder_date) }}</span>
           <el-tag v-if="isOverdue(row) && row.status !== 'handled'" type="danger" size="small" style="margin-left: 4px;">过期</el-tag>
           <el-tag v-else-if="isToday(row.reminder_date) && row.status !== 'handled'" type="warning" size="small" style="margin-left: 4px;">今日</el-tag>
+          <el-tag v-else-if="isFuture(row.reminder_date)" type="info" size="small" style="margin-left: 4px;">未来</el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="status" label="状态" width="100">
@@ -76,8 +78,8 @@
       <el-table-column prop="handler.real_name" label="处理人" width="90" />
       <el-table-column label="操作" width="200" fixed="right">
         <template #default="{ row }">
-          <el-button v-if="row.status === 'pending'" size="small" type="primary" @click="markContacted(row)">已联系</el-button>
-          <el-button v-if="row.status !== 'handled'" size="small" type="success" @click="markHandled(row)">已处理</el-button>
+          <el-button v-if="row.status === 'pending'" size="small" type="primary" text @click="markContacted(row)">已联系</el-button>
+          <el-button v-if="row.status !== 'handled'" size="small" type="success" text @click="markHandled(row)">已处理</el-button>
           <el-button size="small" text @click="addNote(row)">备注</el-button>
           <el-button size="small" text type="danger" @click="resetPending(row)" v-if="row.status !== 'pending'">重置</el-button>
         </template>
@@ -97,7 +99,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch, h } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -111,10 +113,11 @@ import {
 const router = useRouter()
 const route = useRoute()
 const list = ref([])
-const stats = ref({ pending: 0, contacted: 0, handled: 0, overdue: 0, today: 0 })
+const stats = ref({ pending: 0, contacted: 0, handled: 0, overdue: 0, today: 0, due_pending: 0, due_contacted: 0, due_unhandled: 0 })
 const filterStatus = ref('')
 const filterType = ref('')
 const overdueOnly = ref(false)
+const includeFuture = ref(false)
 const selected = ref([])
 const noteDialogVisible = ref(false)
 const noteForm = ref({ id: null, note: '', markStatus: '' })
@@ -126,7 +129,14 @@ onMounted(() => {
   if (route.query.status) {
     filterStatus.value = route.query.status
   }
+  if (route.query.include_future === '1') {
+    includeFuture.value = true
+  }
 })
+
+watch([includeFuture, filterStatus, filterType, overdueOnly], () => {
+  load()
+}, { deep: true })
 
 const filteredList = computed(() => {
   let res = list.value
@@ -164,8 +174,6 @@ function statusTag(s) {
   return h('el-tag', { type: cfg.type, size: 'small' }, cfg.text)
 }
 
-import { h } from 'vue'
-
 function fmtDate(d) {
   if (!d) return '-'
   return d.split('T')[0]
@@ -181,14 +189,21 @@ function isToday(d) {
   return fmtDate(d) === fmtDate(new Date().toISOString())
 }
 
+function isFuture(d) {
+  if (!d) return false
+  return new Date(d) > new Date().setHours(0, 0, 0, 0)
+}
+
 function isOverdue(row) {
   if (!row.reminder_date) return false
   return new Date(row.reminder_date) < new Date().setHours(0, 0, 0, 0)
 }
 
 async function load() {
+  const params = {}
+  if (includeFuture.value) params.include_future = true
   const [tasks, taskStats] = await Promise.all([
-    listReminderTasks(),
+    listReminderTasks(params),
     getTaskStats()
   ])
   list.value = tasks

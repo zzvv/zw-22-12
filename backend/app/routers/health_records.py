@@ -113,11 +113,14 @@ def list_tasks(
     status: Optional[str] = None,
     overdue_only: Optional[bool] = False,
     record_type: Optional[str] = None,
+    include_future: Optional[bool] = False,
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user)
 ):
     today = date.today()
     q = db.query(HealthReminderTask)
+    if not include_future:
+        q = q.filter(HealthReminderTask.reminder_date <= today)
     if status:
         q = q.filter(HealthReminderTask.status == status)
     if record_type:
@@ -225,11 +228,32 @@ def task_stats(db: Session = Depends(get_db), current_user=Depends(get_current_u
         )
     ).count()
     today_tasks = db.query(HealthReminderTask).filter(HealthReminderTask.reminder_date == today).count()
+    due_pending = db.query(HealthReminderTask).filter(
+        and_(
+            HealthReminderTask.reminder_date <= today,
+            HealthReminderTask.status == 'pending'
+        )
+    ).count()
+    due_contacted = db.query(HealthReminderTask).filter(
+        and_(
+            HealthReminderTask.reminder_date <= today,
+            HealthReminderTask.status == 'contacted'
+        )
+    ).count()
+    due_unhandled = db.query(HealthReminderTask).filter(
+        and_(
+            HealthReminderTask.reminder_date <= today,
+            HealthReminderTask.status != 'handled'
+        )
+    ).count()
     return {
         "pending": pending,
         "contacted": contacted,
         "handled": handled,
         "overdue": overdue,
         "today": today_tasks,
-        "total": pending + contacted + handled
+        "total": pending + contacted + handled,
+        "due_pending": due_pending,
+        "due_contacted": due_contacted,
+        "due_unhandled": due_unhandled
     }

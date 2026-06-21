@@ -17,7 +17,12 @@ def dashboard(db: Session = Depends(get_db), current_user=Depends(get_current_us
     total_pets = db.query(Pet).count()
     boarding_today = db.query(Boarding).filter(Boarding.status == 'checked_in').count()
     active_trainings = db.query(TrainingOrder).filter(TrainingOrder.status == 'active').count()
-    pending_reminders = db.query(HealthReminderTask).filter(HealthReminderTask.status != 'handled').count()
+    pending_reminders = db.query(HealthReminderTask).filter(
+        and_(
+            HealthReminderTask.reminder_date <= today,
+            HealthReminderTask.status != 'handled'
+        )
+    ).count()
     overdue_reminders = db.query(HealthReminderTask).filter(
         and_(
             HealthReminderTask.reminder_date < today,
